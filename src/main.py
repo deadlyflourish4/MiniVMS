@@ -1,0 +1,29 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from src.camera.router import router as camera_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Vòng đời ứng dụng:
+    - Trước yield: startup logic
+    - Sau yield: shutdown logic
+    """
+    # === STARTUP ===
+    print("🚀 Starting MiniVMS API...")
+    yield  
+    # === SHUTDOWN ===
+    print("🛑 Shutting down MiniVMS API...")
+
+
+app = FastAPI(
+    title="MiniVMS API",
+    description="Mini Video Management System",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.include_router(camera_router, prefix="/api/v1")
