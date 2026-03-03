@@ -13,6 +13,8 @@ from src.camera.schema import (
     CameraListResponse,
 )
 from src.camera.service import read, write
+from src.auth.dependencies import get_current_user, require_role
+from src.auth.model import User, UserRole
 
 router = APIRouter(
     prefix="/cameras",
@@ -28,6 +30,7 @@ router = APIRouter(
 async def create_camera(
     data: CameraCreate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """Tạo camera mới."""
     # 1. Check trùng tên
@@ -47,6 +50,7 @@ async def list_cameras(
     skip: int = 0,
     limit: int = 20,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """Lấy danh sách cameras."""
     cameras, total = await read.list_cameras(db, is_active, skip, limit)
@@ -62,6 +66,7 @@ async def list_cameras(
 async def get_camera(
     camera_id: uuid.UUID,  # FastAPI tự parse path param thành UUID
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """Lấy 1 camera theo ID."""
     camera = await read.get_camera_by_id(db, camera_id)
@@ -78,6 +83,7 @@ async def update_camera(
     camera_id: uuid.UUID,
     data: CameraUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """Full update camera."""
     camera = await read.get_camera_by_id(db, camera_id)
@@ -94,6 +100,7 @@ async def update_camera_status(
     camera_id: uuid.UUID,
     data: CameraStatusUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """Update chỉ status."""
     camera = await read.get_camera_by_id(db, camera_id)
@@ -109,6 +116,7 @@ async def update_camera_status(
 async def delete_camera(
     camera_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.ADMIN))
 ):
     """Soft delete — set is_active = False."""
     camera = await read.get_camera_by_id(db, camera_id)
