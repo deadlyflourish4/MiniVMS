@@ -1,6 +1,6 @@
 import enum
 from sqlalchemy import Index, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.model import BaseModel
 class CameraStatus(str, enum.Enum):
     """Enum cho trạng thái camera."""
@@ -24,6 +24,10 @@ class Camera(BaseModel):
     status: Mapped[CameraStatus] = mapped_column(
         default=CameraStatus.UNKNOWN
     )
+    
+    # Relationship: 1 camera có nhiều events
+    events = relationship("AIEvent", back_populates="camera", lazy="noload")
+
     # Composite index — tối ưu query filter by (is_active, status)
     __table_args__ = (
         Index("ix_camera_active_status", "is_active", "status"),

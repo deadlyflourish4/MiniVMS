@@ -13,7 +13,8 @@ from src.core.model import Base
 
 # QUAN TRỌNG: Import TẤT CẢ models để Alembic biết chúng tồn tại
 from src.camera.model import Camera  # noqa: F401
-from src.auth.model import User  
+from src.auth.model import User      # noqa: F401
+from src.event.model import AIEvent  # noqa: F401
 
 # Alembic Config object
 config = context.config
