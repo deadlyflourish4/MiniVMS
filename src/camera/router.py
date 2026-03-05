@@ -15,6 +15,7 @@ from src.camera.schema import (
 from src.camera.service import read, write
 from src.auth.dependencies import get_current_user, require_role
 from src.auth.model import User, UserRole
+from src.core.websocket import manager
 
 router = APIRouter(
     prefix="/cameras",
@@ -94,6 +95,7 @@ async def update_camera(
         )
     return await write.update_camera(db, camera, data)
 
+# -- PATCH -- 
 
 @router.patch("/{camera_id}/status", response_model=CameraResponse)
 async def update_camera_status(
@@ -102,15 +104,24 @@ async def update_camera_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Update chỉ status."""
+    """Update chỉ status + broadcast qua websocket."""
     camera = await read.get_camera_by_id(db, camera_id)
     if not camera:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Camera not found",
         )
-    return await write.update_camera_status(db, camera, data)
+    updated = await write.update_camera_status(db, camera, data)
+    
+    await manager.broadcast("camera_status", {
+        "type": "CAMERA_STATUS_CHANGED",
+        "camera_id": str(updated.id),
+        "camera_name": updated.name,
+        "old_status": camera.status.value,
+        "new_status": updated.status.value,
+    })
 
+    return updated
 
 @router.delete("/{camera_id}")
 async def delete_camera(

@@ -18,6 +18,7 @@ from src.event.schema import (
     EventSummary,
 )
 from src.event.service import read, write
+from src.core.websocket import manager
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -29,8 +30,19 @@ async def create_event(
     current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.OPERATOR)),
 ):
     """Tạo event (ADMIN hoặc OPERATOR)."""
-    return await write.create_event(db, data)
+    event = await write.create_event(db, data)
 
+    # === BROADCAST ===
+    await manager.broadcast("events", {
+        "type": "NEW_EVENT",
+        "event_id": str(event.id),
+        "camera_id": str(event.camera_id),
+        "event_type": event.event_type.value,
+        "confidence": event.confidence,
+        "occurred_at": str(event.occurred_at),
+    })
+
+    return event
 
 @router.get("", response_model=EventListResponse)
 async def list_events(
