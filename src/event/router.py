@@ -4,6 +4,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import File, Form, UploadFile
 
 from src.core.database import get_db
 from src.auth.dependencies import get_current_user, require_role
@@ -19,31 +20,57 @@ from src.event.schema import (
 )
 from src.event.service import read, write
 from src.core.websocket import manager
+from src.core.storage import storage
+
+from src.core.config import settings
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 
 @router.post("", response_model=EventResponse, status_code=201)
 async def create_event(
-    data: EventCreate,
+    camera_id: uuid.UUID = Form(...),
+    event_type: EventType = Form(...),
+    confidence: float = Form(...),
+    snapshot: UploadFile | None = File(default=None),  # Optional file
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.OPERATOR)),
 ):
-    """Tạo event (ADMIN hoặc OPERATOR)."""
+    """Tạo event, optionally upload snapshot."""
+    snapshot_url = None
+    # Upload snapshot nếu có
+    if snapshot:
+        key = f"events/{uuid.uuid4()}{_get_extension(snapshot.filename)}"
+        file_data = await snapshot.read()
+        snapshot_url = await storage.upload_file(
+            bucket=settings.MINIO_BUCKET_SNAPSHOTS,
+            key=key,
+            data=file_data,
+            content_type=snapshot.content_type or "image/jpeg",
+        )
+    # Tạo event
+    from src.event.schema import EventCreate
+    data = EventCreate(
+        camera_id=camera_id,
+        event_type=event_type,
+        confidence=confidence,
+        snapshot_url=snapshot_url,
+    )
     event = await write.create_event(db, data)
-
-    # === BROADCAST ===
+    # Broadcast WebSocket
     await manager.broadcast("events", {
         "type": "NEW_EVENT",
         "event_id": str(event.id),
-        "camera_id": str(event.camera_id),
         "event_type": event.event_type.value,
-        "confidence": event.confidence,
-        "occurred_at": str(event.occurred_at),
     })
-
     return event
 
+def _get_extension(filename: str | None) -> str:
+    """Lấy extension từ filename. VD: 'photo.jpg' → '.jpg'"""
+    if not filename or "." not in filename:
+        return ".jpg"
+    return "." + filename.rsplit(".", 1)[1].lower()
+    
 @router.get("", response_model=EventListResponse)
 async def list_events(
     camera_id: uuid.UUID | None = None,
