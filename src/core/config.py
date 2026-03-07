@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     MINIO_BUCKET_SNAPSHOTS: str = "snapshots"
     MINIO_BUCKET_PERSONNEL: str = "personnel-images"
 
+    # Qdrant
+    QDRANT_HOST: str = "qdrant"
+    QDRANT_PORT: int = 6333
+    QDRANT_COLLECTION_FACES: str = "face_embeddings"
+    FACE_EMBEDDING_DIM: int = 128     # Mock: 128 chiều
+    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

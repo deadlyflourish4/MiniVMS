@@ -8,6 +8,8 @@ from src.event.router import router as event_router
 from src.ws.router import router as ws_router
 from src.core.storage import storage
 from src.person.router import router as person_router
+from src.core.qdrant import qdrant
+from src.face.router import router as face_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -19,7 +21,8 @@ async def lifespan(app: FastAPI):
     # === STARTUP ===
     print("🚀 Starting MiniVMS API...")
     await storage.connect()
-    print("MinIO connected, buckets ready")
+    await qdrant.connect()
+    print("MinIO + Qdrant connected")
     yield  
     # === SHUTDOWN ===
     print("🛑 Shutting down MiniVMS API...")
@@ -37,3 +40,4 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(event_router, prefix="/api/v1")
 app.include_router(ws_router)
 app.include_router(person_router, prefix="/api/v1")
+app.include_router(face_router, prefix="/api/v1")

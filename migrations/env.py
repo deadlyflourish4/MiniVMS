@@ -16,6 +16,7 @@ from src.camera.model import Camera  # noqa: F401
 from src.auth.model import User      # noqa: F401
 from src.event.model import AIEvent  # noqa: F401
 from src.person.model import Person  # noqa: F401
+from src.face.model import FaceEmbedding  # noqa: F401
 
 # Alembic Config object
 config = context.config
